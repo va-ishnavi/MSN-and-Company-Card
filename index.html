@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>MSN & Company | Digital Visiting Card</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- QR Code Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Inter", sans-serif;
+            background:
+                radial-gradient(circle at 20% 20%, rgba(79, 70, 229, 0.25), transparent 30%),
+                radial-gradient(circle at 80% 80%, rgba(168, 85, 247, 0.2), transparent 30%),
+                #020617;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Background Lights */
+
+        .light {
+            position: fixed;
+            width: 350px;
+            height: 350px;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: .25;
+            pointer-events: none;
+        }
+
+        .light-one {
+            background: #4f46e5;
+            top: -100px;
+            left: -100px;
+        }
+
+        .light-two {
+            background: #9333ea;
+            right: -100px;
+            bottom: -100px;
+        }
+
+        /* 3D Scene */
+
+        .card-scene {
+            width: 420px;
+            height: 620px;
+            perspective: 1600px;
+        }
+
+        .card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 1s cubic-bezier(.2, .8, .2, 1);
+            cursor: pointer;
+        }
+
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 30px;
+            overflow: hidden;
+        }
+
+        /* Front */
+
+        .card-front {
+            background:
+                radial-gradient(circle at 50% 15%, rgba(99, 102, 241, .35), transparent 30%),
+                linear-gradient(145deg, #0f172a, #020617 65%, #111827);
+            border: 1px solid rgba(255, 255, 255, .12);
+            box-shadow:
+                0 40px 100px rgba(0, 0, 0, .65),
+                inset 0 1px 1px rgba(255, 255, 255, .12);
+        }
+
+        /* Back */
+
+        .card-back {
+            transform: rotateY(180deg);
+            background:
+                radial-gradient(circle at 80% 10%, rgba(139, 92, 246, .25), transparent 30%),
+                linear-gradient(145deg, #111827, #020617);
+            border: 1px solid rgba(255, 255, 255, .12);
+            box-shadow:
+                0 40px 100px rgba(0, 0, 0, .65),
+                inset 0 1px 1px rgba(255, 255, 255, .12);
+        }
+
+        /* QR */
+
+        #qrcode {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #qrcode img,
+        #qrcode canvas {
+            width: 210px !important;
+            height: 210px !important;
+            border-radius: 14px;
+        }
+
+        .qr-container {
+            padding: 16px;
+            border-radius: 24px;
+            background: white;
+            box-shadow:
+                0 0 0 5px rgba(99, 102, 241, .15),
+                0 0 35px rgba(99, 102, 241, .6),
+                0 0 80px rgba(168, 85, 247, .25);
+        }
+
+        /* Gradient Text */
+
+        .gradient-text {
+            background: linear-gradient(90deg,
+                    #60a5fa,
+                    #8b5cf6,
+                    #d946ef);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        /* Glass Buttons */
+
+        .glass-btn {
+            background: rgba(255, 255, 255, .055);
+            border: 1px solid rgba(255, 255, 255, .1);
+            backdrop-filter: blur(15px);
+            transition: all .35s ease;
+        }
+
+        .glass-btn:hover {
+            transform: translateY(-4px) scale(1.02);
+            background: rgba(99, 102, 241, .16);
+            border-color: rgba(129, 140, 248, .5);
+            box-shadow: 0 15px 35px rgba(79, 70, 229, .2);
+        }
+
+        /* Contact Buttons */
+
+        .contact-btn {
+            transition: all .35s ease;
+        }
+
+        .contact-btn:hover {
+            transform: translateX(7px);
+        }
+
+        /* Flip Button */
+
+        .flip-btn {
+            transition: all .3s ease;
+        }
+
+        .flip-btn:hover {
+            transform: rotate(180deg) scale(1.1);
+        }
+
+        /* Floating */
+
+        .floating {
+            animation: floating 4s ease-in-out infinite;
+        }
+
+        @keyframes floating {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-8px);
+            }
+
+        }
+
+        /* Shine */
+
+        .shine {
+            position: absolute;
+            top: -100%;
+            left: -150%;
+            width: 70%;
+            height: 300%;
+            transform: rotate(25deg);
+            background: linear-gradient(90deg,
+                    transparent,
+                    rgba(255, 255, 255, .08),
+                    transparent);
+            transition: all 1s ease;
+        }
+
+        .card:hover .shine {
+            left: 150%;
+        }
+
+        /* Mobile */
+
+        @media(max-width: 500px) {
+
+            .card-scene {
+                width: 92vw;
+                max-width: 380px;
+                height: 570px;
+            }
+
+            #qrcode img,
+            #qrcode canvas {
+                width: 175px !important;
+                height: 175px !important;
+            }
+
+            .card-face {
+                border-radius: 25px;
+            }
+
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Background Lights -->
+
+    <div class="light light-one"></div>
+    <div class="light light-two"></div>
+
+
+    <!-- Main -->
+
+    <main class="min-h-screen flex flex-col items-center justify-center px-5 py-10">
+
+        <!-- Top Heading -->
+
+        <div class="text-center mb-8">
+
+            <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-btn text-sm text-gray-300 mb-5">
+                <span class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
+
+                BUSINESS CARD
+            </div>
+
+            <h1 class="text-4xl sm:text-5xl font-black tracking-tight text-white">
+                MSN <span class="gradient-text">&</span> COMPANY
+            </h1>
+
+            <p class="text-gray-400 mt-3 text-sm sm:text-base">
+                Scan. Connect. Grow.
+            </p>
+
+        </div>
+
+
+        <!-- CARD -->
+
+        <div class="card-scene">
+
+            <div id="businessCard" class="card" onclick="flipCard()">
+
+                <!-- ========================================= -->
+                <!-- FRONT SIDE -->
+                <!-- ========================================= -->
+
+                <section class="card-face card-front p-6 sm:p-8 flex flex-col">
+
+                    <div class="shine"></div>
+
+
+                    <!-- Logo -->
+
+                    <div class="flex items-center justify-between">
+
+                        <div class="flex items-center gap-3">
+
+                            <div
+                                class="w-14 h-12 rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                                <span class="text-white font-black text-xl">
+                                    MSN
+                                </span>
+                            </div>
+
+                            <div>
+                                <h2 class="font-bold text-white">
+                                    MSN & Company
+                                </h2>
+
+                                <p class="text-xs text-gray-400">
+                                    Premium Aluminium Solutions
+                                </p>
+                            </div>
+
+                        </div>
+
+
+                        <!-- Flip -->
+
+                        <button onclick="event.stopPropagation(); flipCard();"
+                            class="flip-btn w-11 h-11 rounded-full glass-btn text-white flex items-center justify-center">
+                            <i class="fa-solid fa-rotate"></i>
+                        </button>
+
+                    </div>
+
+
+                    <!-- Scanner -->
+
+                    <div class="flex-1 flex flex-col items-center justify-center">
+
+                        <div class="floating text-center">
+
+                            <h3 class="text-xl font-extrabold text-white mb-6">
+                                Scan Once
+                                <span class="gradient-text">
+                                    Stay Connected.
+                                </span>
+                            </h3>
+
+
+                            <div class="qr-container">
+
+                                <div id="qrcode"></div>
+
+                            </div>
+
+
+                            <p class="text-gray-400 text-sm mt-6">
+                                Scan this QR code to visit
+                            </p>
+
+                            <p class="text-indigo-400 font-semibold mt-1">
+                                msnandcompany.in
+                            </p>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- Bottom -->
+
+                    <div class="grid grid-cols-3 gap-2 text-center">
+
+                        <a href="https://msnandcompany.in/" target="_blank" rel="noopener noreferrer"
+                            class="glass-btn rounded-xl py-3 block hover:scale-105 transition duration-300">
+                            <i class="fa-solid fa-globe text-blue-400 mb-1"></i>
+
+                            <p class="text-[10px] text-gray-400">
+                                WEBSITE
+                            </p>
+                        </a>
+
+
+                        <!-- Instagram -->
+                        <a href="https://instagram.com/YOUR_USERNAME" target="_blank" rel="noopener noreferrer"
+                            class="glass-btn rounded-xl py-3 hover:scale-105 transition duration-300">
+                            <i class="fa-brands fa-instagram text-pink-400 text-lg mb-1"></i>
+
+                            <p class="text-[10px] text-gray-400">
+                                INSTAGRAM
+                            </p>
+                        </a>
+
+                        <!-- Facebook -->
+                        <a href="https://facebook.com/YOUR_USERNAME" target="_blank" rel="noopener noreferrer"
+                            class="glass-btn rounded-xl py-3 hover:scale-105 transition duration-300">
+                            <i class="fa-brands fa-facebook text-blue-400 text-lg mb-1"></i>
+
+                            <p class="text-[10px] text-gray-400">
+                                FACEBOOK
+                            </p>
+                        </a>
+
+                    </div>
+
+                </section>
+
+
+                <!-- ========================================= -->
+                <!-- BACK SIDE -->
+                <!-- ========================================= -->
+
+                <section class="card-face card-back p-6 sm:p-8">
+
+                    <div class="shine"></div>
+
+
+                    <!-- Header -->
+
+                    <div class="flex items-center justify-between mb-6">
+
+                        <div>
+
+                            <p class="text-xs uppercase tracking-[3px] text-indigo-400">
+                                Welcome To
+                            </p>
+
+                            <h2 class="text-3xl font-black text-white mt-1">
+                                MSN <span class="gradient-text">&</span>
+                                Company
+                            </h2>
+
+                        </div>
+
+
+                        <button onclick="event.stopPropagation(); flipCard();"
+                            class="flip-btn w-11 h-11 rounded-full glass-btn text-white flex items-center justify-center">
+                            <i class="fa-solid fa-rotate"></i>
+                        </button>
+
+                    </div>
+
+
+                   
+
+
+                    <!-- Contact -->
+
+                    <div class="space-y-3">
+
+
+                        <!-- WhatsApp 1 -->
+
+                        <a href="https://wa.me/918587837518" target="_blank" onclick="event.stopPropagation()"
+                            class="contact-btn glass-btn rounded-xl p-3 flex items-center gap-4">
+
+                            <div
+                                class="w-10 h-10 rounded-xl bg-green-500/15 text-green-400 flex items-center justify-center">
+                                <i class="fa-brands fa-whatsapp text-xl"></i>
+                            </div>
+
+                            <div>
+
+                                <p class="text-[10px] text-gray-500 uppercase">
+                                    WhatsApp
+                                </p>
+
+                                <p class="text-sm text-white font-semibold">
+                                    +91 85878 37518
+                                </p>
+
+                            </div>
+
+                        </a>
+
+
+                        <!-- WhatsApp 2 -->
+
+                        <a href="https://wa.me/918700365062" target="_blank" onclick="event.stopPropagation()"
+                            class="contact-btn glass-btn rounded-xl p-3 flex items-center gap-4">
+
+                            <div
+                                class="w-10 h-10 rounded-xl bg-green-500/15 text-green-400 flex items-center justify-center">
+                                <i class="fa-brands fa-whatsapp text-xl"></i>
+                            </div>
+
+                            <div>
+
+                                <p class="text-[10px] text-gray-500 uppercase">
+                                    WhatsApp
+                                </p>
+
+                                <p class="text-sm text-white font-semibold">
+                                    +91 87003 65062
+                                </p>
+
+                            </div>
+
+                        </a>
+
+
+                        <!-- Email -->
+
+                        <a href="mailto:msnandcompany1998@gmail.com" onclick="event.stopPropagation()"
+                            class="contact-btn glass-btn rounded-xl p-3 flex items-center gap-4">
+
+                            <div
+                                class="w-10 h-10 rounded-xl bg-pink-500/15 text-pink-400 flex items-center justify-center">
+                                <i class="fa-solid fa-envelope"></i>
+                            </div>
+
+                            <div class="min-w-0">
+
+                                <p class="text-[10px] text-gray-500 uppercase">
+                                    Email
+                                </p>
+
+                                <p class="text-sm text-white font-semibold truncate">
+                                    msnandcompany1998@gmail.com
+                                </p>
+
+                            </div>
+
+                        </a>
+
+
+                        <!-- Website -->
+
+                        <a href="https://msnandcompany.in/" target="_blank" onclick="event.stopPropagation()"
+                            class="contact-btn glass-btn rounded-xl p-3 flex items-center gap-4">
+
+                            <div
+                                class="w-10 h-10 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center">
+                                <i class="fa-solid fa-globe"></i>
+                            </div>
+
+                            <div>
+
+                                <p class="text-[10px] text-gray-500 uppercase">
+                                    Website
+                                </p>
+
+                                <p class="text-sm text-white font-semibold">
+                                    msnandcompany.in
+                                </p>
+
+                            </div>
+
+                        </a>
+
+
+                        <!-- Address -->
+
+                        <a href="https://www.google.com/maps/search/?api=1&query=Block+B1%2F40+Ground+Floor+Sewak+Park+near+Dwarka+Mor+New+Delhi+110059"
+                            target="_blank" onclick="event.stopPropagation()"
+                            class="contact-btn glass-btn rounded-xl p-3 flex items-start gap-4">
+
+                            <div
+                                class="w-10 h-10 flex-shrink-0 rounded-xl bg-red-500/15 text-red-400 flex items-center justify-center">
+                                <i class="fa-solid fa-location-dot"></i>
+                            </div>
+
+                            <div>
+
+                                <p class="text-[10px] text-gray-500 uppercase">
+                                    Location
+                                </p>
+
+                                <p class="text-xs text-gray-300 leading-relaxed">
+                                    Block B1/40 Ground Floor,
+                                    Sewak Park, Near Dwarka Mor,
+                                    New Delhi - 110059
+                                </p>
+
+                            </div>
+
+                        </a>
+
+                    </div>
+
+
+                    <!-- Bottom Buttons -->
+
+                    <div class="grid grid-cols-2 gap-3 mt-5">
+
+                        <a href="tel:+918587837518" onclick="event.stopPropagation()"
+                            class="py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-center text-sm font-bold hover:scale-[1.03] transition">
+
+                            <i class="fa-solid fa-phone mr-2"></i>
+                            Call Now
+
+                        </a>
+
+
+                        <button onclick="event.stopPropagation(); downloadContact();"
+                            class="py-3 rounded-xl bg-white/10 border border-white/10 text-white text-sm font-bold hover:bg-white/15 hover:scale-[1.03] transition">
+
+                            <i class="fa-solid fa-user-plus mr-2"></i>
+                            Save Contact
+
+                        </button>
+
+                    </div>
+
+                </section>
+
+            </div>
+
+        </div>
+
+
+        <!-- Instructions -->
+
+        <div class="mt-8 flex items-center gap-3 text-gray-500 text-xs">
+
+            <i class="fa-solid fa-hand-pointer"></i>
+
+            <span>
+                Tap the card to flip
+            </span>
+
+            <span class="text-gray-700">•</span>
+
+            <span>
+                Scan QR to connect
+            </span>
+
+        </div>
+
+    </main>
+
+
+    <!-- ========================================= -->
+    <!-- JAVASCRIPT -->
+    <!-- ========================================= -->
+
+    <script>
+
+        /* ================================
+           FLIP CARD
+        ================================= */
+
+        function flipCard() {
+
+            const card = document.getElementById("businessCard");
+
+            card.classList.toggle("flipped");
+
+        }
+
+
+        /* ================================
+           GENERATE QR CODE
+        ================================= */
+
+        new QRCode(
+            document.getElementById("qrcode"),
+            {
+                text: "https://msnandcompany.in/",
+                width: 210,
+                height: 210,
+                colorDark: "#111827",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            }
+        );
+
+
+        /* ================================
+           DOWNLOAD CONTACT
+        ================================= */
+
+        function downloadContact() {
+
+            const vcard = `
+BEGIN:VCARD
+VERSION:3.0
+FN:MSN & Company
+ORG:MSN & Company
+TEL;TYPE=CELL:+918587837518
+TEL;TYPE=CELL:+918700365062
+EMAIL:msnandcompany1998@gmail.com
+URL:https://msnandcompany.in/
+ADR;TYPE=WORK:;;Block B1/40 Ground Floor Sewak Park near Dwarka Mor;New Delhi;;110059;India
+END:VCARD
+`;
+
+            const blob = new Blob(
+                [vcard],
+                {
+                    type: "text/vcard"
+                }
+            );
+
+            const url = URL.createObjectURL(blob);
+
+            const link = document.createElement("a");
+
+            link.href = url;
+            link.download = "MSN-and-Company.vcf";
+
+            document.body.appendChild(link);
+
+            link.click();
+
+            document.body.removeChild(link);
+
+            URL.revokeObjectURL(url);
+
+        }
+
+    </script>
+
+</body>
+
+</html>
